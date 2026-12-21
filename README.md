@@ -1,34 +1,26 @@
 # Spotify Lyrics Status for Unbound
 
-A third-party Unbound plugin that looks up synchronized lyrics from [LRCLIB](https://lrclib.net/) and displays the current line in a Discord activity while Spotify is playing.
-
-## Features
-
-- Reads the Spotify activity already visible to Discord.
-- Looks up timed lyrics through LRCLIB (exact match, then search fallback).
-- Matches lyric timestamps against the Spotify activity timestamps.
-- Caches results in memory and aborts stale lookups when the track changes.
-- Limits the displayed lyric line to Discord's 128-character text limit.
-- Does not ask for a Spotify password, Discord token, or API key.
+An Unbound plugin that looks up synchronized lyrics from LRCLIB and updates the Discord profile **Custom Status** while Spotify is playing.
 
 ## Build
 
-Requires Bun.
+Requires Bun and the Unbound CLI:
 
 ```sh
 bun install
 bun run build
 ```
 
-## Install
+The build creates `dist/manifest.json` and `dist/index.js`. Install using the raw URL to the generated manifest:
 
-This repository is not published to the Unbound Marketplace yet. Build it with the Unbound CLI, then install the generated addon through Unbound's supported addon installation flow.
+`https://raw.githubusercontent.com/ArianaSara091/Unbound-Spotify-Lyrics/main/dist/manifest.json`
 
-## Important distinction
+The generated `dist/` files must be committed to the repository before installing.
 
-This version publishes the lyric line as a local Discord activity using Unbound's activity update action. It does **not** overwrite the account's profile Custom Status field. Spotify activity metadata and timestamp availability can vary by Discord build; if Discord does not expose a Spotify activity with usable timestamps, synchronized lyrics cannot be displayed.
+## Notes
 
-## Credits
-
-- LRCLIB for synchronized lyric data.
-- Unbound SDK and documentation for the plugin lifecycle and activity integration.
+- Uses the Spotify activity already visible to Discord.
+- Looks up timed lyrics through LRCLIB.
+- Writes the current line to the profile Custom Status (not Rich Presence).
+- Discord Custom Status has a 128-character limit.
+- Does not require a Spotify password, Discord token, or API key.
