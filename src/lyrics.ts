@@ -48,13 +48,14 @@ function closestLyrics(results: unknown, seconds: number): LyricLine[] | null {
   if (!Array.isArray(results)) return null;
   const candidates = results
     .slice(0, 50)
-    .filter((item): item is LrcLibResult =>
-      !!item && typeof item === 'object' &&
-      (seconds <= 0 || (typeof item.duration === 'number' && Math.abs(item.duration - seconds) <= 8))
-    )
+    .filter((item): item is LrcLibResult => !!item && typeof item === 'object')
+    // Spotify's mobile duration can differ from LRCLIB's recording duration.
+    // Keep valid search matches even when the duration differs; rank closest first.
     .sort((a, b) => {
       if (seconds <= 0) return 0;
-      return Math.abs((a.duration as number) - seconds) - Math.abs((b.duration as number) - seconds);
+      const da = typeof a.duration === 'number' ? Math.abs(a.duration - seconds) : Number.MAX_SAFE_INTEGER;
+      const db = typeof b.duration === 'number' ? Math.abs(b.duration - seconds) : Number.MAX_SAFE_INTEGER;
+      return da - db;
     });
 
   for (const candidate of candidates) {
