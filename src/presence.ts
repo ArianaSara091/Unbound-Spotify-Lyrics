@@ -57,8 +57,16 @@ function readSpotifyActivity(): SpotifyActivity | undefined {
     ...(SelfPresenceStore.getActivities?.() ?? []),
     ...(userId ? PresenceStore.getActivities?.(userId) ?? [] : []),
   ];
+
+  // Spotify's application id and display name can vary between Discord client versions.
   return activities.find(activity =>
-    activity && (activity.name?.toLowerCase() === 'spotify' || activity.application_id === 'spotify')
+    activity &&
+    activity.details &&
+    (
+      activity.name?.toLowerCase() === 'spotify' ||
+      activity.application_id === 'spotify' ||
+      (activity.type === 2 && !!activity.state)
+    )
   );
 }
 
@@ -66,7 +74,11 @@ function positionOf(activity: SpotifyActivity): number {
   const start = activity.timestamps?.start ?? 0;
   const end = activity.timestamps?.end ?? 0;
   if (!start || !end || end <= start) return 0;
-  return Math.max(0, Math.min(end - start, Date.now() - start));
+  const now = Date.now();
+  // Discord presence timestamps are epoch milliseconds; tolerate seconds-based timestamps too.
+  const startMs = start < 10_000_000_000 ? start * 1000 : start;
+  const endMs = end < 10_000_000_000 ? end * 1000 : end;
+  return Math.max(0, Math.min(endMs - startMs, now - startMs));
 }
 
 function updateProfileStatus(text: string): void {
@@ -121,6 +133,7 @@ async function poll(): Promise<void> {
     busy = true;
     try {
       activeLines = await findLyrics(title, artist, album, duration, controller.signal);
+      if (!activeLines) logger.warn(`No synchronized lyrics found for: ${title} — ${artist}`);
     } catch (error) {
       logger.warn('Could not load Spotify lyrics:', error);
     } finally {
