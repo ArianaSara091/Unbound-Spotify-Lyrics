@@ -16,12 +16,12 @@ const MAX_LRC_LENGTH = 200_000;
 const MAX_LINES = 3000;
 const MAX_REPLY_BYTES = 2 * 1024 * 1024;
 const MAX_STATUS_LENGTH = 128;
-const TIME = /\[(\d{1,4}):(\d{1,2}(?:\.\d{1,3})?)\]/g;
+const TIME = /\\[(\\d{1,4}):(\\d{1,2}(?:\\.\\d{1,3})?)\\]/g;
 const cache = new Map<string, LyricLine[] | null>();
 
 export function parseLrc(lrc: string): LyricLine[] {
   const lines: LyricLine[] = [];
-  for (const raw of lrc.slice(0, MAX_LRC_LENGTH).split('\n')) {
+  for (const raw of lrc.slice(0, MAX_LRC_LENGTH).split('\\n')) {
     const times = [...raw.matchAll(TIME)];
     if (!times.length) continue;
     const text = raw.replace(TIME, '').trim().slice(0, MAX_STATUS_LENGTH * 2);
@@ -49,12 +49,12 @@ function closestLyrics(results: unknown, seconds: number): LyricLine[] | null {
     .slice(0, 50)
     .filter((item): item is LrcLibResult =>
       !!item && typeof item === 'object' &&
-      typeof item.duration === 'number' &&
-      Math.abs(item.duration - seconds) <= 4
+      (seconds <= 0 || (typeof item.duration === 'number' && Math.abs(item.duration - seconds) <= 8))
     )
-    .sort((a, b) =>
-      Math.abs((a.duration as number) - seconds) - Math.abs((b.duration as number) - seconds)
-    );
+    .sort((a, b) => {
+      if (seconds <= 0) return 0;
+      return Math.abs((a.duration as number) - seconds) - Math.abs((b.duration as number) - seconds);
+    });
 
   for (const candidate of candidates) {
     const lines = usableLines(candidate);
@@ -87,7 +87,7 @@ export async function findLyrics(
   signal: AbortSignal,
 ): Promise<LyricLine[] | null> {
   const duration = Math.max(0, Math.round(durationMs / 1000));
-  const key = `${title.toLowerCase()}| ${artist.toLowerCase()}|${duration}`;
+  const key = `${title.toLowerCase()}|${artist.toLowerCase()}|${duration}`;
   if (cache.has(key)) return cache.get(key) ?? null;
 
   let failed = false;
@@ -103,13 +103,16 @@ export async function findLyrics(
     }
   };
 
-  const exact = await ask('get', {
-    track_name: title,
-    artist_name: artist,
-    album_name: album,
-    duration: String(duration),
-  });
-  let lines = usableLines(exact as LrcLibResult | null);
+  let lines: LyricLine[] | null = null;
+  if (duration > 0) {
+    const exact = await ask('get', {
+      track_name: title,
+      artist_name: artist,
+      album_name: album,
+      duration: String(duration),
+    });
+    lines = usableLines(exact as LrcLibResult | null);
+  }
 
   if (!lines && !signal.aborted) {
     const results = await ask('search', { track_name: title, artist_name: artist });
