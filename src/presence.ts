@@ -131,7 +131,7 @@ async function poll(): Promise<void> {
     controller = undefined;
     activeKey = '';
     activeLines = null;
-    restoreProfileStatus();
+    updateProfileStatus('DEBUG: Spotify not detected');
     return;
   }
 
@@ -158,8 +158,13 @@ async function poll(): Promise<void> {
   }
 
   if (controller?.signal.aborted) return;
+  if (!activeLines) {
+    updateProfileStatus(`DEBUG: No synced lyrics - ${title}`);
+    return;
+  }
   const current = lineAt(activeLines, positionOf(activity));
   if (current?.text) updateProfileStatus(current.text);
+  else updateProfileStatus(`DEBUG: Lyrics loaded - ${title}`);
 }
 
 export function startLyricsPresence(): void {
