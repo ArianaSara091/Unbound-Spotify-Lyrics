@@ -3,7 +3,7 @@
   "name": "Spotify Lyrics Status",
   "description": "Displays synchronized Spotify lyrics in your Discord profile Custom Status.",
   "authors": [{ "name": "ArianaSara091", "id": "0" }],
-  "version": "1.0.1",
+  "version": "1.0.2",
   "unbound": { "min": "1.0.0" },
   "icon": "MusicIcon",
   "main": "index.tsx",
