@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "react-jsx",
+    "types": ["bun", "@unbound-app/api/global"],
+    "baseUrl": ".",
+    "paths": { "~/*": ["./src/*"] },
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*", "tests/**/*"]
+}
