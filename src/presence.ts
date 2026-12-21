@@ -61,16 +61,30 @@ function readSpotifyActivity(): SpotifyActivity | undefined {
     ...(PresenceStore.getActivities?.(userId) ?? []),
   ];
 
-  // Some Discord clients omit Spotify's party id on the profile activity.
-  // Match the Spotify activity name as a fallback, while still requiring track metadata.
-  return activities.find(activity =>
+  const spotify = activities.find(activity =>
     (
       activity?.party?.id === `spotify:${userId}` ||
-      activity?.name?.toLowerCase() === 'spotify'
+      activity?.name?.toLowerCase() === 'spotify' ||
+      activity?.name?.toLowerCase()?.includes('spotify')
     ) &&
     !!activity.sync_id &&
     !!activity.details
   );
+
+  if (!spotify) {
+    logger.warn('[Spotify Lyrics] No matching Spotify activity. Activities:', activities.map(activity => ({
+      name: activity?.name,
+      type: activity?.type,
+      details: activity?.details,
+      state: activity?.state,
+      sync_id: activity?.sync_id,
+      party_id: activity?.party?.id,
+    })));
+  } else {
+    logger.info('[Spotify Lyrics] Detected track:', spotify.details, '—', spotify.state ?? '');
+  }
+
+  return spotify;
 }
 
 function positionOf(activity: SpotifyActivity): number {
