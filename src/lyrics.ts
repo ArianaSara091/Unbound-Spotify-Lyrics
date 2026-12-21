@@ -65,12 +65,12 @@ function closestLyrics(results: unknown, seconds: number): LyricLine[] | null {
 }
 
 async function request(path: string, params: Record<string, string>, signal: AbortSignal): Promise<unknown> {
-  const url = new URL(\`\${API}/\${path}\`);
+  const url = new URL(`${API}/${path}`);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 
   const response = await fetch(url.toString(), { signal });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(\`LRCLIB returned HTTP \${response.status}\`);
+  if (!response.ok) throw new Error(`LRCLIB returned HTTP ${response.status}`);
 
   const declaredLength = Number(response.headers.get('content-length') ?? 0);
   if (declaredLength > MAX_REPLY_BYTES) throw new Error('LRCLIB response is too large');
@@ -88,7 +88,7 @@ export async function findLyrics(
   signal: AbortSignal,
 ): Promise<LyricLine[] | null> {
   const duration = Math.max(0, Math.round(durationMs / 1000));
-  const key = \`\${title.toLowerCase()}|\${artist.toLowerCase()}|\${duration}\`;
+  const key = `${title.toLowerCase()}|${artist.toLowerCase()}|${duration}`;
   if (cache.has(key)) return cache.get(key) ?? null;
 
   let failed = false;
@@ -140,7 +140,7 @@ export function fitStatus(text: string): string {
   let end = MAX_STATUS_LENGTH - 1;
   const last = text.charCodeAt(end - 1);
   if (last >= 0xd800 && last <= 0xdbff) end--;
-  return \`\${text.slice(0, end)}…\`;
+  return `${text.slice(0, end)}…`;
 }
 
 export function clearLyricsCache(): void {
