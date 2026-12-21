@@ -1,9 +1,9 @@
 {
   "id": "unbound.spotify-lyrics-status",
   "name": "Spotify Lyrics Status",
-  "description": "Shows synchronized LRCLIB lyrics from your active Spotify session as your Discord activity.",
+  "description": "Displays synchronized Spotify lyrics in your Discord profile Custom Status.",
   "authors": [{ "name": "ArianaSara091", "id": "0" }],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "unbound": { "min": "1.0.0" },
   "icon": "MusicIcon",
   "main": "index.tsx",
