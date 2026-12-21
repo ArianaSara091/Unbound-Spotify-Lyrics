@@ -8,6 +8,7 @@ type SpotifyActivity = {
   details?: string;
   state?: string;
   sync_id?: string;
+  party?: { id?: string };
   timestamps?: { start?: number; end?: number };
   assets?: { large_text?: string };
 };
@@ -53,20 +54,18 @@ function getStatusSetting(): CustomStatusSetting | undefined {
 
 function readSpotifyActivity(): SpotifyActivity | undefined {
   const userId = UserStore.getCurrentUser?.()?.id;
+  if (!userId) return undefined;
+
   const activities = [
     ...(SelfPresenceStore.getActivities?.() ?? []),
-    ...(userId ? PresenceStore.getActivities?.(userId) ?? [] : []),
+    ...(PresenceStore.getActivities?.(userId) ?? []),
   ];
 
-  // Spotify's application id and display name can vary between Discord client versions.
+  // Discord identifies a user's Spotify session with this party id.
   return activities.find(activity =>
-    activity &&
-    activity.details &&
-    (
-      activity.name?.toLowerCase() === 'spotify' ||
-      activity.application_id === 'spotify' ||
-      (activity.type === 2 && !!activity.state)
-    )
+    activity?.party?.id === `spotify:${userId}` &&
+    !!activity.sync_id &&
+    !!activity.details
   );
 }
 
@@ -75,7 +74,6 @@ function positionOf(activity: SpotifyActivity): number {
   const end = activity.timestamps?.end ?? 0;
   if (!start || !end || end <= start) return 0;
   const now = Date.now();
-  // Discord presence timestamps are epoch milliseconds; tolerate seconds-based timestamps too.
   const startMs = start < 10_000_000_000 ? start * 1000 : start;
   const endMs = end < 10_000_000_000 ? end * 1000 : end;
   return Math.max(0, Math.min(endMs - startMs, now - startMs));
@@ -110,7 +108,7 @@ async function poll(): Promise<void> {
   if (busy) return;
 
   const activity = readSpotifyActivity();
-  if (!activity?.details) {
+  if (!activity) {
     controller?.abort();
     controller = undefined;
     activeKey = '';
@@ -119,11 +117,11 @@ async function poll(): Promise<void> {
     return;
   }
 
-  const title = activity.details;
+  const title = activity.details!;
   const artist = activity.state ?? '';
   const album = activity.assets?.large_text ?? '';
   const duration = Math.max(0, (activity.timestamps?.end ?? 0) - (activity.timestamps?.start ?? 0));
-  const key = [title, artist, album, duration].join('|');
+  const key = [activity.sync_id, title, artist, album, duration].join('|');
 
   if (key !== activeKey) {
     controller?.abort();
