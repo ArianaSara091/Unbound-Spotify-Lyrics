@@ -61,9 +61,13 @@ function readSpotifyActivity(): SpotifyActivity | undefined {
     ...(PresenceStore.getActivities?.(userId) ?? []),
   ];
 
-  // Discord identifies a user's Spotify session with this party id.
+  // Some Discord clients omit Spotify's party id on the profile activity.
+  // Match the Spotify activity name as a fallback, while still requiring track metadata.
   return activities.find(activity =>
-    activity?.party?.id === `spotify:${userId}` &&
+    (
+      activity?.party?.id === `spotify:${userId}` ||
+      activity?.name?.toLowerCase() === 'spotify'
+    ) &&
     !!activity.sync_id &&
     !!activity.details
   );
