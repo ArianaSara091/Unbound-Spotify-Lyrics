@@ -110,7 +110,7 @@ async function poll(): Promise<void> {
     controller = new AbortController();
     activeKey = key;
     activeLines = null;
-    lastText = '';
+    clearPublished();
     busy = true;
     try {
       activeLines = await findLyrics(title, artist, album, duration, controller.signal);
@@ -121,9 +121,13 @@ async function poll(): Promise<void> {
     }
   }
 
-  if (!activeLines || controller?.signal.aborted) return;
+  if (!activeLines || controller?.signal.aborted) {
+    clearPublished();
+    return;
+  }
   const current = lineAt(activeLines, position);
   if (current?.text) publish(current.text, activity);
+  else clearPublished();
 }
 
 export function startLyricsPresence(): void {
