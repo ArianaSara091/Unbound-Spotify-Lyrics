@@ -1,0 +1,1 @@
+({__plugin:null,__load(){if(this.__plugin)return this.__plugin;this.__plugin=!function(){"use strict";unbound.flux.getStore("Presence"),unbound.flux.getStore("SelfPresence"),unbound.flux.getStore("User")}();return this.__plugin;}})

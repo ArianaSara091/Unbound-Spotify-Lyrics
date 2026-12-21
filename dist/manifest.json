@@ -1,0 +1,18 @@
+{
+	"id": "unbound.spotify-lyrics-status",
+	"name": "Spotify Lyrics Status",
+	"description": "Displays synchronized Spotify lyrics in your Discord profile Custom Status.",
+	"authors": [
+		{
+			"name": "ArianaSara091",
+			"id": "0"
+		}
+	],
+	"version": "1.0.1",
+	"unbound": {
+		"min": "1.0.0"
+	},
+	"icon": "MusicIcon",
+	"main": "index.js",
+	"startAfterFirstFrame": true
+}
