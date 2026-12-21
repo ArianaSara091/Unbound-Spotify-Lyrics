@@ -53,28 +53,29 @@ function getStatusSetting(): CustomStatusSetting | undefined {
 }
 
 function readSpotifyActivity(): SpotifyActivity | undefined {
+  // SelfPresence is the primary source on mobile. Do not make it depend on
+  // UserStore being available: some Unbound builds expose the self activities
+  // before the current-user store is ready.
   const userId = UserStore.getCurrentUser?.()?.id;
-  if (!userId) return undefined;
+  const selfActivities = SelfPresenceStore.getActivities?.() ?? [];
+  const userActivities = userId ? (PresenceStore.getActivities?.(userId) ?? []) : [];
+  const activities = [...selfActivities, ...userActivities];
 
-  const activities = [
-    ...(SelfPresenceStore.getActivities?.() ?? []),
-    ...(PresenceStore.getActivities?.(userId) ?? []),
-  ];
-
-  const spotify = activities.find(activity =>
-    (
-      activity?.party?.id === `spotify:${userId}` ||
-      activity?.name?.toLowerCase() === 'spotify' ||
-      activity?.name?.toLowerCase()?.includes('spotify')
-    ) &&
-    !!activity.sync_id &&
-    !!activity.details
-  );
+  const spotify = activities.find(activity => {
+    const name = activity?.name?.toLowerCase() ?? '';
+    const isSpotify = name === 'spotify' || name.includes('spotify') ||
+      (!!userId && activity?.party?.id === `spotify:${userId}`);
+    // Discord's LISTENING activity type is 2. Accept this as a fallback
+    // because mobile activity payloads may omit Spotify's name/party fields.
+    const isListeningTrack = activity?.type === 2 && !!activity?.details;
+    return !!activity?.details && (isSpotify || isListeningTrack);
+  });
 
   if (!spotify) {
     logger.warn('[Spotify Lyrics] No matching Spotify activity. Activities:', activities.map(activity => ({
       name: activity?.name,
       type: activity?.type,
+      application_id: activity?.application_id,
       details: activity?.details,
       state: activity?.state,
       sync_id: activity?.sync_id,
