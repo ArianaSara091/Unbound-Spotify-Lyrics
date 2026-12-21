@@ -169,12 +169,21 @@ async function poll(): Promise<void> {
 
 export function startLyricsPresence(): void {
   if (timer) return;
+  logger.info('[Spotify Lyrics] Plugin start() called; checking Discord stores and Custom Status API.');
+  logger.info('[Spotify Lyrics] Store availability:', {
+    userStore: !!UserStore,
+    selfPresenceStore: !!SelfPresenceStore,
+    presenceStore: !!PresenceStore,
+    selfGetActivities: typeof SelfPresenceStore.getActivities,
+    presenceGetActivities: typeof PresenceStore.getActivities,
+  });
   statusSetting = getStatusSetting();
   if (!statusSetting?.getSetting || !statusSetting?.updateSetting) {
-    logger.error('Spotify Lyrics Status could not find Discord CustomStatusSetting; plugin stopped.');
+    logger.error('[Spotify Lyrics] CustomStatusSetting unavailable; plugin stopped before polling.');
     return;
   }
   originalStatus = { ...(statusSetting.getSetting() ?? {}) };
+  logger.info('[Spotify Lyrics] Custom Status API ready; starting Spotify polling.');
   timer = setInterval(() => {
     void poll().catch(error => logger.warn('Spotify lyrics status update failed:', error));
   }, POLL_MS);
